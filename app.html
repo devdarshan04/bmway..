@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BMW Heritage &amp; Horizon — 3D Interactive Showroom (1929–2026)</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="webgl-canvas" aria-label="Interactive 3D BMW Heritage Showroom"></canvas>
+
+      <!-- WebGL Fallback -->
+      <div id="webgl-fallback" class="webgl-fallback" hidden>
+        <div class="fallback-card">
+          <h1>3D Experience Unavailable</h1>
+          <p>Your browser or device does not currently have WebGL enabled. Please enable hardware acceleration or use a modern browser to explore the BMW 3D Showroom.</p>
+        </div>
+      </div>
+
+      <!-- Top Navigation & Mode Indicator -->
+      <header class="top-hud">
+        <div class="brand-lockup">
+          <div class="bmw-roundel-css" aria-hidden="true">
+            <span class="roundel-ring"></span>
+            <span class="roundel-quad q1"></span>
+            <span class="roundel-quad q2"></span>
+            <span class="roundel-quad q3"></span>
+            <span class="roundel-quad q4"></span>
+          </div>
+          <div class="brand-text">
+            <span class="brand-eyebrow">BAYERISCHE MOTOREN WERKE</span>
+            <span class="brand-title">HERITAGE TO HORIZON <span class="brand-years">1929 – 2026</span></span>
+          </div>
+        </div>
+
+        <nav class="mode-breadcrumbs" aria-label="Exploration mode">
+          <button type="button" id="btn-mode-showroom" class="crumb-btn is-active">
+            <span class="crumb-dot"></span>3D Scroll Gallery
+          </button>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <button type="button" id="btn-mode-exterior" class="crumb-btn" disabled>
+            <span class="crumb-dot"></span>Exterior Details
+          </button>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <button type="button" id="btn-mode-interior" class="crumb-btn" disabled>
+            <span class="crumb-dot"></span>Interior 3D Tour
+          </button>
+        </nav>
+
+        <div class="top-actions">
+          <button type="button" id="btn-quick-m5" class="m-pill-btn" title="Jump to the newly launched BMW M5">
+            <span class="m-stripes" aria-hidden="true">
+              <i class="s-blue"></i><i class="s-indigo"></i><i class="s-red"></i>
+            </span>
+            THE NEW M5
+          </button>
+        </div>
+      </header>
+
+      <!-- Floating Car Hover Tooltip -->
+      <div id="hover-tooltip" class="hover-tooltip" hidden aria-live="polite">
+        <span id="tooltip-year" class="tooltip-year"></span>
+        <strong id="tooltip-name" class="tooltip-name"></strong>
+        <span id="tooltip-hint" class="tooltip-hint">Click car to inspect details</span>
+      </div>
+
+      <!-- Hero / Showroom Scroll HUD -->
+      <aside id="showroom-hud" class="showroom-hud">
+        <div class="active-era-banner">
+          <div class="era-year-row">
+            <span id="hud-era-badge" class="era-badge">ORIGIN</span>
+            <span id="hud-year" class="hero-year">1929</span>
+          </div>
+          <h1 id="hud-model-title" class="hero-title">BMW 3/15 PS</h1>
+          <p id="hud-model-subtitle" class="hero-subtitle">DA 2 "Dixi" — The First BMW Automobile</p>
+          <div class="hero-quick-specs">
+            <div class="q-spec">
+              <span class="q-label">POWER</span>
+              <span id="hud-hp" class="q-val">15 hp</span>
+            </div>
+            <div class="q-spec">
+              <span class="q-label">ENGINE</span>
+              <span id="hud-engine" class="q-val">0.75L I4</span>
+            </div>
+            <div class="q-spec">
+              <span class="q-label">TOP SPEED</span>
+              <span id="hud-speed" class="q-val">75 km/h</span>
+            </div>
+          </div>
+          <div class="hero-cta-row">
+            <button type="button" id="btn-inspect-current" class="primary-glass-btn">
+              Click Car or Inspect Details
+            </button>
+          </div>
+        </div>
+
+        <div class="scroll-cue" id="showroom-scroll-cue">
+          <span class="scroll-mouse" aria-hidden="true"><span class="scroll-wheel"></span></span>
+          <span>Scroll to travel 1929 → 2026 &bull; Click any BMW for details</span>
+        </div>
+      </aside>
+
+      <!-- Bottom Era Timeline Scrubber -->
+      <footer id="timeline-bar" class="timeline-bar" aria-label="BMW Historical Timeline">
+        <div class="timeline-track-wrap">
+          <div id="timeline-progress" class="timeline-progress"></div>
+          <div id="timeline-nodes" class="timeline-nodes"></div>
+        </div>
+      </footer>
+
+      <!-- Click 1: Car Details & Exterior Orbit Panel -->
+      <section id="details-panel" class="details-panel" hidden aria-label="Vehicle Specifications">
+        <div class="panel-header">
+          <div>
+            <span id="detail-era" class="detail-era">MODERN M HYBRID &bull; 2025</span>
+            <h2 id="detail-title" class="detail-title">THE M5</h2>
+            <p id="detail-chassis" class="detail-chassis">G90 M Hybrid Sedan</p>
+          </div>
+          <button type="button" id="btn-close-details" class="icon-close-btn" aria-label="Back to 3D Gallery">
+            &times;
+          </button>
+        </div>
+
+        <p id="detail-story" class="detail-story"></p>
+
+        <div class="specs-grid" id="detail-specs-grid"></div>
+
+        <div class="customizer-group">
+          <div class="customizer-label-row">
+            <span class="customizer-label">Exterior Finish</span>
+            <span id="selected-paint-name" class="customizer-value">Frozen Deep Grey</span>
+          </div>
+          <div id="paint-swatches" class="swatch-row"></div>
+        </div>
+
+        <div class="interaction-toggles">
+          <button type="button" id="btn-toggle-lights" class="toggle-chip is-on">
+            <span class="chip-indicator"></span>Headlights &amp; Grille
+          </button>
+          <button type="button" id="btn-toggle-doors" class="toggle-chip">
+            <span class="chip-indicator"></span>Open Doors
+          </button>
+          <button type="button" id="btn-toggle-spin" class="toggle-chip">
+            <span class="chip-indicator"></span>Turntable
+          </button>
+        </div>
+
+        <div class="panel-cta-stack">
+          <button type="button" id="btn-enter-interior" class="enter-interior-btn">
+            <span class="pulse-ring" aria-hidden="true"></span>
+            <span>Click Car Again &bull; Explore 3D Interior</span>
+          </button>
+          <p class="orbit-hint">Drag anywhere to orbit 360&deg; &bull; Click the car body again to step inside</p>
+        </div>
+      </section>
+
+      <!-- Click 2: Realistic 3D Interior Exploration HUD -->
+      <section id="interior-hud" class="interior-hud" hidden aria-label="3D Interior Exploration">
+        <div class="interior-top-card">
+          <div class="interior-title-group">
+            <span id="interior-badge" class="detail-era">INTERIOR CABIN EXPERIENCE</span>
+            <h2 id="interior-car-name" class="interior-title">BMW M5 (G90) Cockpit</h2>
+          </div>
+          <div class="interior-exit-actions">
+            <button type="button" id="btn-exit-to-exterior" class="secondary-glass-btn">
+              &larr; Exterior Details
+            </button>
+            <button type="button" id="btn-exit-to-gallery" class="secondary-glass-btn">
+              Gallery
+            </button>
+          </div>
+        </div>
+
+        <!-- Interior Hotspot Story Card -->
+        <div class="interior-focus-card" id="interior-focus-card">
+          <div class="focus-step-row">
+            <span id="interior-stop-index" class="focus-step">01 / 04</span>
+            <span id="interior-stop-tag" class="focus-tag">DRIVER COCKPIT</span>
+          </div>
+          <h3 id="interior-stop-title" class="focus-title">M Leather Steering Wheel &amp; Curved Display</h3>
+          <p id="interior-stop-desc" class="focus-desc"></p>
+
+          <!-- Interior Camera Stops / Scroll Progress -->
+          <div class="interior-tour-progress">
+            <div id="interior-scroll-bar" class="interior-scroll-bar"></div>
+          </div>
+          <div id="interior-hotspots" class="hotspot-pills"></div>
+        </div>
+
+        <!-- Interior Ambient & Trim Controls -->
+        <div class="interior-controls-card">
+          <div class="customizer-group">
+            <div class="customizer-label-row">
+              <span class="customizer-label">Upholstery &amp; Trim</span>
+              <span id="selected-upholstery-name" class="customizer-value">Kyalami Orange / Black Merino</span>
+            </div>
+            <div id="upholstery-swatches" class="swatch-row"></div>
+          </div>
+
+          <div class="customizer-group" id="ambient-control-group">
+            <div class="customizer-label-row">
+              <span class="customizer-label">Interaction Bar Ambient</span>
+              <span id="selected-ambient-name" class="customizer-value">M Cobalt &amp; Crimson</span>
+            </div>
+            <div id="ambient-swatches" class="swatch-row"></div>
+          </div>
+
+          <div class="interior-scroll-hint">
+            <span class="scroll-mouse" aria-hidden="true"><span class="scroll-wheel"></span></span>
+            <span>Scroll for smooth 3D cabin tour &bull; Drag to look 360&deg; around</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
